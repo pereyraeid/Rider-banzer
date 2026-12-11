@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Banzer Surfers Infinito - PedidosYa Santa Cruz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Montserrat:ital,wght@0,800;1,800;1,900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --py-pink: #fa0050;
+      --py-pink-dark: #d90045;
+      --py-shadow: #9e0032;
+      --scz-green: #007f3f;
+      --gold: #ffd166;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Fredoka', sans-serif;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      background: #1b263b;
+      color: #ffffff;
+    }
+
+    .game-container {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    canvas#runnerCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* HUD Superior */
+    .hud-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    .hud-left {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: rgba(255, 255, 255, 0.95);
+      color: #3d1020;
+      border: 2px solid #ffd1df;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pill.brand {
+      background: linear-gradient(180deg, var(--py-pink) 0%, var(--py-pink-dark) 100%);
+      color: #ffffff;
+      border-color: #ffffff;
+    }
+
+    .pill.money {
+      background: #fff9e6;
+      border-color: #ffd166;
+      color: #7a5200;
+    }
+
+    .hud-btns {
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px solid #ffd1df;
+      color: var(--py-pink);
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+
+    .icon-btn:active { transform: scale(0.9); }
+
+    /* Banner Celebración Nuevo Récord con Percy Fernández */
+    .percy-banner {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      transform: translate(-50%, -200px);
+      width: min(355px, 92vw);
+      background: linear-gradient(135deg, #007f3f 0%, #ffffff 50%, #007f3f 100%);
+      padding: 3px;
+      border-radius: 20px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      z-index: 25;
+      pointer-events: none;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .percy-banner.show {
+      transform: translate(-50%, 0);
+    }
+
+    .percy-inner {
+      background: #ffffff;
+      border-radius: 17px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #1b263b;
+    }
+
+    .percy-text-box {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      text-align: left;
+    }
+
+    .percy-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #007f3f;
+      text-transform: uppercase;
+    }
+
+    .percy-quote {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #4a1525;
+      line-height: 1.25;
+    }
+
+    /* Modales (Inicio, Policía y Game Over) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(18, 22, 34, 0.78);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+
+    .modal-overlay.active { display: flex; }
+
+    .modal-card {
+      background: #ffffff;
+      color: #3d1020;
+      border-radius: 26px;
+      padding: 22px 18px;
+      width: 100%;
+      max-width: 355px;
+      text-align: center;
+      border: 3px solid #ffd1df;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .modal-card.police-card {
+      border-color: #007f3f;
+    }
+
+    .modal-emoji { font-size: 2.8rem; margin-bottom: 6px; }
+    .modal-title { font-size: 1.42rem; font-weight: 700; color: var(--py-pink); margin-bottom: 8px; }
+    .modal-card.police-card .modal-title { color: #006b35; }
+    .modal-text { font-size: 0.9rem; color: #5c1d32; margin-bottom: 16px; line-height: 1.48; }
+
+    .police-speech {
+      background: #f0fdf4;
+      border: 2px solid #86efac;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #14532d;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, var(--py-pink) 0%, var(--py-pink-dark) 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 13px 20px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 5px 0 var(--py-shadow);
+      width: 100%;
+    }
+
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--py-shadow);
+    }
+
+    .btn-bribe {
+      background: linear-gradient(180deg, #06d6a0 0%, #049a73 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 13px 20px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #037557;
+      width: 100%;
+      margin-bottom: 8px;
+    }
+
+    .btn-bribe:disabled {
+      background: #ced4da;
+      box-shadow: 0 4px 0 #adb5bd;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: #fff0f4;
+      color: #8c2645;
+      border: 2px solid #ffc2d4;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .gesture-hint {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.58);
+      color: #ffffff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      pointer-events: none;
+      z-index: 12;
+      white-space: nowrap;
+      transition: opacity 0.4s ease;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <canvas id="runnerCanvas"></canvas>
+
+    <!-- HUD Superior -->
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="hud-row">
+          <span class="pill brand" id="ringPill">📍 2do Anillo</span>
+          <span class="pill money">💵 Bs <span id="coinsVal">0</span></span>
+        </div>
+        <div class="hud-row">
+          <span class="pill">♾️ <span id="scoreVal">0</span> m</span>
+          <span class="pill">🏆 <span id="bestVal">0</span> m</span>
+        </div>
+      </div>
+      <div class="hud-btns">
+        <button class="icon-btn" id="soundBtn" type="button" aria-label="Sonido">🔊</button>
+        <button class="icon-btn" id="restartBtn" type="button" aria-label="Reiniciar">↻</button>
+      </div>
+    </div>
+
+    <!-- Banner Nuevo Récord con Percy Fernández -->
+    <div class="percy-banner" id="percyBanner">
+      <div class="percy-inner">
+        <div id="percyPortrait"></div>
+        <div class="percy-text-box">
+          <div class="percy-title">🏆 ¡NUEVO RÉCORD EN LA BANZER!</div>
+          <div class="percy-quote" id="percyQuoteText">«¡Bien carajo! ¡Qué belleza cómo corre ese chango por Santa Cruz!»</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="gesture-hint" id="gestureHint">👆 Desliza ◀ ▶ Carril · ▲ Saltar · ▼ Agacharse</div>
+  </div>
+
+  <!-- Modal de Inicio -->
+  <div class="modal-overlay active" id="startModal">
+    <div class="modal-card">
+      <div class="modal-emoji">🛵♾️🇧🇴</div>
+      <h2 class="modal-title">BANZER SURFERS · MODO INFINITO</h2>
+      <p class="modal-text">
+        Recorre la <strong>Av. Banzer</strong> sin fin mientras no choques:<br>
+        • Desliza <strong>◀ / ▶</strong> para esquivar <strong>micros</strong> y <strong>motos</strong>.<br>
+        • Desliza <strong>▲</strong> para saltar <strong>baches</strong> y <strong>vagabundos</strong> (si pisas uno, los policías te pedirán <strong>Bs 20</strong> para dejarte seguir).<br>
+        • Desliza <strong>▼</strong> para agacharte bajo las vallas.<br>
+        • ¡Supera tu récord y saldrá <strong>Percy Fernández</strong>!
+      </p>
+      <button class="btn-primary" id="startBtn">¡ARRANCAR CARRERA INFINITA!</button>
+    </div>
+  </div>
+
+  <!-- Modal Control Policial -->
+  <div class="modal-overlay" id="policeModal">
+    <div class="modal-card police-card">
+      <div id="policeCopSvg" style="margin-bottom:6px;"></div>
+      <h2 class="modal-title">🚔 ¡ALTO AHÍ, RIDER!</h2>
+      <div class="police-speech" id="policeSpeechText">
+        «¡Pisaste al vagabundo en plena Av. Banzer! Dame <strong>Bs 20</strong> pa'l refresco si quieres seguir repartiendo.»
+      </div>
+      <button class="btn-bribe" id="payBribeBtn" type="button">💵 PAGAR Bs 20 Y SEGUIR</button>
+      <button class="btn-secondary" id="refuseBribeBtn" type="button">No pagar (Terminar carrera)</button>
+    </div>
+  </div>
+
+  <!-- Modal Game Over -->
+  <div class="modal-overlay" id="gameOverModal">
+    <div class="modal-card">
+      <div class="modal-emoji">💥🛵</div>
+      <h2 class="modal-title" id="gameOverTitle">¡CHOCASTE EN LA BANZER!</h2>
+      <p class="modal-text" id="gameOverSummary"></p>
+      <button class="btn-primary" id="playAgainBtn">VOLVER A CORRER</button>
+    </div>
+  </div>
+
+  <script>
+    // Compatibilidad roundRect para cualquier versión de iOS Safari
+    if (!CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+        if (w < 2 * r) r = w / 2;
+        if (h < 2 * r) r = h / 2;
+        this.beginPath();
+        this.moveTo(x + r, y);
+        this.arcTo(x + w, y, x + w, y + h, r);
+        this.arcTo(x + w, y + h, x, y + h, r);
+        this.arcTo(x, y + h, x, y, r);
+        this.arcTo(x, y, x + w, y, r);
+        this.closePath();
+        return this;
+      };
+    }
+
+    // Retrato SVG de Percy Fernández
+    const PERCY_SVG = `
+      <svg width="62" height="62" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="40" cy="40" r="38" fill="#e6fcf5" stroke="#007f3f" stroke-width="3"/>
+        <path d="M16 74 C18 56, 62 56, 64 74 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+        <path d="M26 58 L54 74 L46 76 L20 61 Z" fill="#007f3f"/>
+        <rect x="34" y="46" width="12" height="10" rx="4" fill="#f4c29f"/>
+        <ellipse cx="40" cy="34" rx="16" ry="18" fill="#fad2b8"/>
+        <path d="M24 30 C22 14, 58 14, 56 30 C54 20, 26 20, 24 30 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+        <path d="M26 22 Q40 12 54 22" fill="none" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>
+        <rect x="27" y="29" width="11" height="8" rx="2.5" fill="rgba(255,255,255,0.45)" stroke="#334155" stroke-width="2"/>
+        <rect x="42" y="29" width="11" height="8" rx="2.5" fill="rgba(255,255,255,0.45)" stroke="#334155" stroke-width="2"/>
+        <line x1="38" y1="33" x2="42" y2="33" stroke="#334155" stroke-width="2"/>
+        <circle cx="32.5" cy="33" r="1.8" fill="#1e293b"/>
+        <circle cx="47.5" cy="33" r="1.8" fill="#1e293b"/>
+        <path d="M32 41 Q40 49 48 41 Z" fill="#ffffff" stroke="#b91c1c" stroke-width="1.5"/>
+        <circle cx="63" cy="54" r="6" fill="#fad2b8" stroke="#e0a988" stroke-width="1.5"/>
+      </svg>
+    `;
+
+    // Ilustración SVG Policía de Tránsito
+    const POLICE_SVG = `
+      <svg width="74" height="74" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="40" cy="40" r="38" fill="#dcfce7" stroke="#007f3f" stroke-width="3"/>
+        <path d="M16 74 C18 55, 62 55, 64 74 Z" fill="#1b4332"/>
+        <line x1="26" y1="56" x2="54" y2="74" stroke="#ffffff" stroke-width="4"/>
+        <ellipse cx="40" cy="36" rx="15" ry="16" fill="#e6b89c"/>
+        <path d="M22 25 L58 25 L54 14 L26 14 Z" fill="#1b4332"/>
+        <rect x="22" y="23" width="36" height="4" fill="#ffd166"/>
+        <path d="M23 27 Q40 32 57 27" fill="#081c15"/>
+        <rect x="28" y="31" width="10" height="6" rx="2" fill="#0f172a"/>
+        <rect x="42" y="31" width="10" height="6" rx="2" fill="#0f172a"/>
+        <rect x="33" y="41" width="14" height="3.5" rx="1.5" fill="#1e293b"/>
+        <circle cx="47" cy="46" r="3.5" fill="#94a3b8"/>
+      </svg>
+    `;
+
+    document.getElementById('percyPortrait').innerHTML = PERCY_SVG;
+    document.getElementById('policeCopSvg').innerHTML = POLICE_SVG;
+
+    const canvas = document.getElementById('runnerCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const ringPillEl = document.getElementById('ringPill');
+    const coinsValEl = document.getElementById('coinsVal');
+    const scoreValEl = document.getElementById('scoreVal');
+    const bestValEl = document.getElementById('bestVal');
+    const percyBannerEl = document.getElementById('percyBanner');
+    const percyQuoteEl = document.getElementById('percyQuoteText');
+    const gestureHintEl = document.getElementById('gestureHint');
+
+    const PERCY_QUOTES = [
+      '«¡Bien carajo! ¡Qué belleza cómo corre ese chango por la Banzer!»',
+      '«¡Nuevo récord! ¡Traigan un majadito y un refresco de achachairú!»',
+      '«¡Así se maneja en Santa Cruz de la Sierra, caramba!»',
+      '«¡Seguí nomás chango, que toda la Av. Banzer es tuya!»'
+    ];
+
+    // Tramos infinitos de la Av. Banzer y Carretera al Norte
+    const ROUTE_LANDMARKS = [
+      '2do Anillo · Cristo',
+      '3er Anillo',
+      '4to Anillo',
+      '5to Anillo',
+      '6to Anillo',
+      '7mo Anillo',
+      '8vo Anillo',
+      '9no Anillo',
+      'Valle Sánchez',
+      'Satélite Norte',
+      'Warnes',
+      'Montero'
+    ];
+
+    function getMilestoneName(stepIndex) {
+      if (stepIndex < ROUTE_LANDMARKS.length) {
+        return ROUTE_LANDMARKS[stepIndex];
+      }
+      const extraKm = 25 + (stepIndex - ROUTE_LANDMARKS.length) * 5;
+      return `Ruta Norte Km ${extraKm}`;
+    }
+
+    // Guardado local persistente
+    const SAVE_KEY = 'py_banzer_surfers_infinito_v1';
+    let bestRecord = Number(localStorage.getItem(SAVE_KEY + '_best') || 0);
+    let totalSavedCoins = Number(localStorage.getItem(SAVE_KEY + '_coins') || 25);
+
+    bestValEl.textContent = bestRecord;
+    coinsValEl.textContent = totalSavedCoins;
+
+    let gameState = 'menu'; // 'menu' | 'playing' | 'police' | 'gameover'
+    let soundEnabled = true;
+
+    let distance = 0;
+    let runCoins = totalSavedCoins;
+    let speed = 5.4;
+    let runStartBest = bestRecord;
+    let newRecordCelebrated = false;
+    let lastMilestoneIdx = 0;
+
+    const player = {
+      lane: 0,
+      visualLane: 0,
+      jumpY: 0,
+      jumpVy: 0,
+      duckTimer: 0,
+      invulnTimer: 0,
+      wheelPhase: 0
+    };
+
+    let obstacles = [];
+    let coinsList = [];
+    let ringArches = [];
+    let confetti = [];
+    let floatingTexts = [];
+
+    let spawnTimer = 0;
+    let scrollerOffset = 0;
+    let lastTime = 0;
+
+    // Audio sintetizado Web Audio API
+    let audioCtx = null;
+    function playTone(freq, type = 'sine', duration = 0.1, delay = 0, vol = 0.12) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration);
+      } catch (e) {}
+    }
+
+    function playSwipeSound() { playTone(360, 'sine', 0.07, 0, 0.09); }
+    function playJumpSound() {
+      playTone(320, 'triangle', 0.08, 0, 0.11);
+      playTone(540, 'triangle', 0.12, 0.05, 0.11);
+    }
+    function playDuckSound() { playTone(210, 'sine', 0.1, 0, 0.1); }
+    function playCoinSound() {
+      playTone(987.77, 'sine', 0.07, 0, 0.11);
+      playTone(1318.5, 'sine', 0.14, 0.06, 0.11);
+    }
+    function playPoliceWhistle() {
+      for (let i = 0; i < 6; i++) {
+        playTone(i % 2 === 0 ? 2750 : 2450, 'sine', 0.06, i * 0.06, 0.13);
+      }
+    }
+    function playPercyFanfare() {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+      notes.forEach((n, i) => playTone(n, 'triangle', 0.15, i * 0.09, 0.14));
+    }
+    function playCrashSound() {
+      playTone(140, 'sawtooth', 0.22, 0, 0.16);
+      playTone(85, 'sawtooth', 0.28, 0.08, 0.16);
+    }
+
+    function addFloatingText(text, x, y, color = '#ffffff') {
+      floatingTexts.push({ text, x, y, color, life: 1.1 });
+    }
+
+    function triggerPercyCelebration() {
+      newRecordCelebrated = true;
+      playPercyFanfare();
+      percyQuoteEl.textContent = PERCY_QUOTES[Math.floor(Math.random() * PERCY_QUOTES.length)];
+      percyBannerEl.classList.add('show');
+
+      const sczColors = ['#007f3f', '#ffffff', '#06d6a0', '#ffd166'];
+      for (let i = 0; i < 70; i++) {
+        confetti.push({
+          x: Math.random() * window.innerWidth,
+          y: -20 - Math.random() * 180,
+          vx: (Math.random() - 0.5) * 140,
+          vy: 140 + Math.random() * 180,
+          size: 6 + Math.random() * 6,
+          color: sczColors[i % sczColors.length],
+          rot: Math.random() * 6
+        });
+      }
+
+      setTimeout(() => {
+        percyBannerEl.classList.remove('show');
+      }, 4500);
+    }
+
+    function moveLeft() {
+      if (gameState !== 'playing') return;
+      if (player.lane > -1) {
+        player.lane--;
+        playSwipeSound();
+      }
+    }
+
+    function moveRight() {
+      if (gameState !== 'playing') return;
+      if (player.lane < 1) {
+        player.lane++;
+        playSwipeSound();
+      }
+    }
+
+    function jump() {
+      if (gameState !== 'playing') return;
+      if (player.jumpY === 0) {
+        player.jumpVy = 13.5;
+        player.duckTimer = 0;
+        playJumpSound();
+      }
+    }
+
+    function duck() {
+      if (gameState !== 'playing') return;
+      if (player.jumpY > 0) {
+        player.jumpVy = -24;
+      }
+      player.duckTimer = 0.68;
+      playDuckSound();
+    }
+
+    function spawnWave() {
+      const lanes = [-1, 0, 1].sort(() => Math.random() - 0.5);
+      const busColors = ['#d62828', '#0077b6', '#f77f00', '#2b9348'];
+
+      const mainLane = lanes[0];
+      const roll = Math.random();
+      let mainType = 'micro';
+      if (roll < 0.30) mainType = 'micro';
+      else if (roll < 0.54) mainType = 'moto';
+      else if (roll < 0.74) mainType = 'bache';
+      else if (roll < 0.88) mainType = 'vagabundo';
+      else mainType = 'valla';
+
+      obstacles.push({
+        lane: mainLane,
+        z: 10.5,
+        type: mainType,
+        color: busColors[Math.floor(Math.random() * busColors.length)],
+        speedOffset: mainType === 'micro' ? 1.2 : (mainType === 'moto' ? 1.8 : 0)
+      });
+
+      if (Math.random() < 0.66) {
+        const secLane = lanes[1];
+        const secTypes = ['bache', 'vagabundo', 'moto', 'valla'];
+        const secType = secTypes[Math.floor(Math.random() * secTypes.length)];
+        obstacles.push({
+          lane: secLane,
+          z: 10.8,
+          type: secType,
+          color: busColors[Math.floor(Math.random() * busColors.length)],
+          speedOffset: secType === 'moto' ? 1.6 : 0
+        });
+      }
+
+      // Siempre deja al menos un carril libre con monedas
+      const coinLane = lanes[2];
+      const count = 3 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < count; i++) {
+        const isBag = i === count - 1 && Math.random() < 0.3;
+        coinsList.push({
+          lane: coinLane,
+          z: 10.2 + i * 0.55,
+          value: isBag ? 15 : 5,
+          isBag,
+          collected: false
+        });
+      }
+    }
+
+    function startNewRun() {
+      gameState = 'playing';
+      distance = 0;
+      speed = 5.4;
+      runStartBest = bestRecord;
+      newRecordCelebrated = false;
+      lastMilestoneIdx = 0;
+      spawnTimer = 0.4;
+
+      player.lane = 0;
+      player.visualLane = 0;
+      player.jumpY = 0;
+      player.jumpVy = 0;
+      player.duckTimer = 0;
+      player.invulnTimer = 0;
+
+      obstacles = [];
+      coinsList = [];
+      ringArches = [{ z: 8.5, label: 'AV. BANZER · 3ER ANILLO' }];
+      confetti = [];
+      floatingTexts = [];
+
+      ringPillEl.textContent = '📍 2do Anillo · Cristo';
+      scoreValEl.textContent = '0';
+      coinsValEl.textContent = runCoins;
+      percyBannerEl.classList.remove('show');
+      gestureHintEl.style.opacity = '1';
+      setTimeout(() => { gestureHintEl.style.opacity = '0'; }, 4000);
+
+      document.getElementById('startModal').classList.remove('active');
+      document.getElementById('policeModal').classList.remove('active');
+      document.getElementById('gameOverModal').classList.remove('active');
+      lastTime = performance.now();
+    }
+
+    function triggerPoliceStop(hitObstacle) {
+      gameState = 'police';
+      playPoliceWhistle();
+
+      const canPay = runCoins >= 20;
+      const payBtn = document.getElementById('payBribeBtn');
+      const speechEl = document.getElementById('policeSpeechText');
+
+      if (canPay) {
+        speechEl.innerHTML = `«¡Pisaste al vagabundo en plena Av. Banzer! Dame <strong>Bs 20</strong> pa'l refresco si quieres seguir en tu moto.»<br><small>(Tienes <strong>Bs ${runCoins}</strong> en tu billetera)</small>`;
+        payBtn.disabled = false;
+        payBtn.textContent = '💵 PAGAR Bs 20 Y SEGUIR';
+      } else {
+        speechEl.innerHTML = `«¡Pisaste al vagabundo y no tienes ni <strong>Bs 20</strong> pa'l refresco! (Solo tienes Bs ${runCoins}). ¡Moto retenida!»`;
+        payBtn.disabled = true;
+        payBtn.textContent = 'Sin saldo suficiente (Bs 20)';
+      }
+
+      obstacles = obstacles.filter(o => o !== hitObstacle);
+      document.getElementById('policeModal').classList.add('active');
+    }
+
+    document.getElementById('payBribeBtn').addEventListener('click', () => {
+      if (runCoins < 20) return;
+      runCoins -= 20;
+      localStorage.setItem(SAVE_KEY + '_coins', runCoins);
+      coinsValEl.textContent = runCoins;
+
+      obstacles = obstacles.filter(o => o.z > 2.4);
+      player.invulnTimer = 2.2;
+      document.getElementById('policeModal').classList.remove('active');
+      gameState = 'playing';
+      lastTime = performance.now();
+      addFloatingText('🚔 -Bs 20 · ¡Sigue avanzando!', canvas.clientWidth / 2, canvas.clientHeight * 0.55, '#ffd166');
+    });
+
+    document.getElementById('refuseBribeBtn').addEventListener('click', () => {
+      document.getElementById('policeModal').classList.remove('active');
+      triggerGameOver('🚔 ¡Moto retenida por la Policía!', 'No pagaste la multa de Bs 20 en la Av. Banzer.');
+    });
+
+    function triggerGameOver(title, reason) {
+      gameState = 'gameover';
+      playCrashSound();
+
+      const finalMeters = Math.floor(distance);
+      if (finalMeters > bestRecord) {
+        bestRecord = finalMeters;
+        localStorage.setItem(SAVE_KEY + '_best', bestRecord);
+        bestValEl.textContent = bestRecord;
+      }
+      localStorage.setItem(SAVE_KEY + '_coins', runCoins);
+
+      document.getElementById('gameOverTitle').textContent = title;
+      document.getElementById('gameOverSummary').innerHTML = `
+        ${reason}<br><br>
+        Recorriste sin parar: <strong>${finalMeters} metros</strong><br>
+        Récord máximo: <strong>🏆 ${bestRecord} m</strong> · Saldo: <strong>💵 Bs ${runCoins}</strong>
+      `;
+      setTimeout(() => document.getElementById('gameOverModal').classList.add('active'), 280);
+    }
+
+    // =========================================================================
+    // BUCLE INFINITO DE ACTUALIZACIÓN
+    // =========================================================================
+    function update(dt) {
+      for (let i = confetti.length - 1; i >= 0; i--) {
+        const c = confetti[i];
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.rot += 5 * dt;
+        if (c.y > window.innerHeight + 30) confetti.splice(i, 1);
+      }
+
+      if (gameState !== 'playing') return;
+
+      // Velocidad progresiva con tope jugable para que nunca se vuelva imposible
+      speed = Math.min(12.2, speed + dt * 0.12);
+      distance += speed * 14 * dt;
+      scrollerOffset += speed * dt;
+      player.wheelPhase += speed * 4 * dt;
+
+      const currentMeters = Math.floor(distance);
+      scoreValEl.textContent = currentMeters;
+
+      // Hitos infinitos cada 250m (nunca se acaban)
+      const milestoneIdx = Math.floor(currentMeters / 250);
+      if (milestoneIdx > lastMilestoneIdx) {
+        lastMilestoneIdx = milestoneIdx;
+        const placeName = getMilestoneName(milestoneIdx);
+        ringPillEl.textContent = `📍 ${placeName}`;
+        ringArches.push({ z: 10.5, label: `AV. BANZER · ${placeName.toUpperCase()}` });
+      }
+
+      // Celebración Percy Fernández al superar el récord
+      const recordTarget = runStartBest > 0 ? runStartBest : 250;
+      if (!newRecordCelebrated && currentMeters > recordTarget) {
+        triggerPercyCelebration();
+      }
+      if (currentMeters > bestRecord) {
+        bestRecord = currentMeters;
+        bestValEl.textContent = bestRecord;
+      }
+
+      // Cambio de carril suavizado
+      player.visualLane += (player.lane - player.visualLane) * Math.min(1, dt * 15);
+
+      // Salto
+      if (player.jumpY > 0 || player.jumpVy !== 0) {
+        player.jumpY += player.jumpVy * dt;
+        player.jumpVy -= 36 * dt;
+        if (player.jumpY <= 0) {
+          player.jumpY = 0;
+          player.jumpVy = 0;
+        }
+      }
+
+      if (player.duckTimer > 0) player.duckTimer = Math.max(0, player.duckTimer - dt);
+      if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+
+      // Generación continua de obstáculos y monedas
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnWave();
+        spawnTimer = Math.max(0.66, 1.42 - (speed - 5.4) * 0.1);
+      }
+
+      for (let i = ringArches.length - 1; i >= 0; i--) {
+        ringArches[i].z -= speed * dt;
+        if (ringArches[i].z < -0.5) ringArches.splice(i, 1);
+      }
+
+      for (let i = coinsList.length - 1; i >= 0; i--) {
+        const c = coinsList[i];
+        c.z -= speed * dt;
+        if (c.z < -0.5) {
+          coinsList.splice(i, 1);
+          continue;
+        }
+        if (!c.collected && c.z <= 0.35 && c.z >= -0.25 && Math.abs(c.lane - player.visualLane) < 0.48 && player.jumpY < 2.2) {
+          c.collected = true;
+          runCoins += c.value;
+          coinsValEl.textContent = runCoins;
+          playCoinSound();
+          const cx = canvas.clientWidth / 2 + player.visualLane * (canvas.clientWidth * 0.24);
+          addFloatingText(c.isBag ? `🛍️ +Bs ${c.value}` : `+Bs ${c.value}`, cx, canvas.clientHeight * 0.68, '#ffd166');
+        }
+      }
+
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const ob = obstacles[i];
+        ob.z -= (speed + ob.speedOffset) * dt;
+        if (ob.z < -0.6) {
+          obstacles.splice(i, 1);
+          continue;
+        }
+
+        if (player.invulnTimer <= 0 && ob.z <= 0.28 && ob.z >= -0.18 && Math.abs(ob.lane - player.visualLane) < 0.45) {
+          let hit = false;
+
+          if (ob.type === 'bache') {
+            if (player.jumpY < 1.1) hit = true;
+          } else if (ob.type === 'vagabundo') {
+            if (player.jumpY < 1.2) {
+              triggerPoliceStop(ob);
+              return;
+            }
+          } else if (ob.type === 'valla') {
+            if (player.duckTimer <= 0 && player.jumpY < 2.2) hit = true;
+          } else {
+            if (player.jumpY < 2.3) hit = true;
+          }
+
+          if (hit) {
+            const msg = ob.type === 'micro'
+              ? '¡Te cerraste contra un micro de la Banzer!'
+              : (ob.type === 'bache' ? '¡Caíste en un bache profundo!' : '¡Impactaste contra un obstáculo!');
+            triggerGameOver('💥 ¡ACCIDENTE EN LA BANZER!', msg);
+            return;
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // RENDERIZADO EN PERSPECTIVA 3D CON CICLO DÍA / TARDE / NOCHE
+    // =========================================================================
+    function projectZ(z, horizonY, playerY) {
+      const p = 1 / (1 + Math.max(-0.4, z) * 1.35);
+      const y = horizonY + (playerY - horizonY) * p;
+      return { y, scale: p };
+    }
+
+    function getSkyTheme() {
+      // Cambia suavemente cada 1200 metros entre Día, Atardecer y Noche
+      const phase = Math.floor(distance / 1200) % 3;
+      if (phase === 1) {
+        return { top: '#7c2d12', mid: '#f97316', bot: '#fed7aa', sun: '#fde047', isNight: false };
+      }
+      if (phase === 2) {
+        return { top: '#020617', mid: '#0f172a', bot: '#1e293b', sun: '#f8fafc', isNight: true };
+      }
+      return { top: '#2563eb', mid: '#60a5fa', bot: '#dbeafe', sun: '#fde047', isNight: false };
+    }
+
+    function render(dt) {
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      const horizonY = h * 0.34;
+      const playerBaseY = h * 0.84;
+      const roadHalfBottom = w * 0.44;
+      const roadHalfTop = w * 0.045;
+      const theme = getSkyTheme();
+
+      // Cielo dinámico
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+      skyGrad.addColorStop(0, theme.top);
+      skyGrad.addColorStop(0.6, theme.mid);
+      skyGrad.addColorStop(1, theme.bot);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, horizonY + 4);
+
+      // Sol o Luna
+      ctx.fillStyle = theme.sun;
+      ctx.beginPath();
+      ctx.arc(w * 0.82, horizonY * 0.32, theme.isNight ? 20 : 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawCristoHorizon(w / 2, horizonY, theme.isNight);
+
+      // Césped lateral y veredas
+      ctx.fillStyle = theme.isNight ? '#1a2e05' : '#4d7c0f';
+      ctx.fillRect(0, horizonY, w, h - horizonY);
+
+      ctx.fillStyle = theme.isNight ? '#64748b' : '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - roadHalfTop * 1.28, horizonY);
+      ctx.lineTo(w / 2 + roadHalfTop * 1.28, horizonY);
+      ctx.lineTo(w / 2 + roadHalfBottom * 1.18, h);
+      ctx.lineTo(w / 2 - roadHalfBottom * 1.18, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Asfalto de los 3 carriles
+      ctx.fillStyle = theme.isNight ? '#0f172a' : '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - roadHalfTop, horizonY);
+      ctx.lineTo(w / 2 + roadHalfTop, horizonY);
+      ctx.lineTo(w / 2 + roadHalfBottom, h);
+      ctx.lineTo(w / 2 - roadHalfBottom, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Bordes amarillos
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - roadHalfTop, horizonY);
+      ctx.lineTo(w / 2 - roadHalfBottom, h);
+      ctx.moveTo(w / 2 + roadHalfTop, horizonY);
+      ctx.lineTo(w / 2 + roadHalfBottom, h);
+      ctx.stroke();
+
+      // Líneas divisorias animadas
+      for (let step = 0; step < 14; step++) {
+        const z1 = ((step - (scrollerOffset * 1.4) % 1) / 14) * 10;
+        const z2 = z1 + 0.35;
+        if (z1 < 0) continue;
+        const p1 = projectZ(z1, horizonY, playerBaseY);
+        const p2 = projectZ(z2, horizonY, playerBaseY);
+
+        [-0.33, 0.33].forEach(laneDiv => {
+          const x1 = w / 2 + laneDiv * (roadHalfTop + (roadHalfBottom - roadHalfTop) * p1.scale);
+          const x2 = w / 2 + laneDiv * (roadHalfTop + (roadHalfBottom - roadHalfTop) * p2.scale);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+          ctx.lineWidth = Math.max(1.5, 4 * p1.scale);
+          ctx.beginPath();
+          ctx.moveTo(x1, p1.y);
+          ctx.lineTo(x2, p2.y);
+          ctx.stroke();
+        });
+      }
+
+      // Palmeras Reales y Tajibos
+      for (let i = 11; i >= 0; i--) {
+        const z = ((i - (scrollerOffset * 1.1) % 1) / 12) * 10.5;
+        if (z < -0.2) continue;
+        const proj = projectZ(z, horizonY, playerBaseY);
+        const sideOffset = (roadHalfTop + (roadHalfBottom - roadHalfTop) * proj.scale) * 1.24;
+        drawRoadsideTree(w / 2 - sideOffset, proj.y, proj.scale, i % 3 === 0);
+        drawRoadsideTree(w / 2 + sideOffset, proj.y, proj.scale, i % 3 === 1);
+      }
+
+      // Render ordenado por profundidad Z
+      const renderQueue = [];
+      ringArches.forEach(a => renderQueue.push({ kind: 'arch', z: a.z, data: a }));
+      coinsList.forEach(c => { if (!c.collected) renderQueue.push({ kind: 'coin', z: c.z, data: c }); });
+      obstacles.forEach(o => renderQueue.push({ kind: 'obs', z: o.z, data: o }));
+      renderQueue.sort((a, b) => b.z - a.z);
+
+      for (const item of renderQueue) {
+        const proj = projectZ(item.z, horizonY, playerBaseY);
+        const curRoadHalf = roadHalfTop + (roadHalfBottom - roadHalfTop) * proj.scale;
+        const laneSpacing = curRoadHalf * 0.64;
+
+        if (item.kind === 'arch') {
+          drawRingArch(w / 2, proj.y, curRoadHalf, proj.scale, item.data.label);
+        } else if (item.kind === 'coin') {
+          const cx = w / 2 + item.data.lane * laneSpacing;
+          drawCoinOrBag(cx, proj.y, proj.scale, item.data.isBag);
+        } else if (item.kind === 'obs') {
+          const ox = w / 2 + item.data.lane * laneSpacing;
+          drawObstacle(ox, proj.y, proj.scale, item.data);
+        }
+      }
+
+      // Rider de PedidosYa en Moto
+      const riderX = w / 2 + player.visualLane * (roadHalfBottom * 0.64);
+      const riderY = playerBaseY - player.jumpY * 22;
+
+      // Haz de luz delantero si es de noche
+      if (theme.isNight) {
+        const beamGrad = ctx.createLinearGradient(riderX, riderY - 40, riderX, horizonY + 30);
+        beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.36)');
+        beamGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(riderX - 14, riderY - 35);
+        ctx.lineTo(riderX + 14, riderY - 35);
+        ctx.lineTo(riderX + 95, horizonY + 30);
+        ctx.lineTo(riderX - 95, horizonY + 30);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      drawPlayerRider(riderX, riderY, player.jumpY, player.duckTimer > 0);
+
+      // Textos flotantes y Confeti
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 34 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) {
+          floatingTexts.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, ft.life);
+        ctx.font = '700 14px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+
+      confetti.forEach(c => {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.6);
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    function drawCristoHorizon(cx, hy, isNight) {
+      ctx.save();
+      ctx.translate(cx, hy);
+      ctx.fillStyle = isNight ? '#334155' : '#93c5fd';
+      ctx.fillRect(-130, -34, 34, 34);
+      ctx.fillRect(-85, -48, 28, 48);
+      ctx.fillRect(62, -42, 32, 42);
+      ctx.fillRect(102, -28, 36, 28);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(-14, -22, 28, 22);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-4, -52, 8, 30);
+      ctx.fillRect(-18, -48, 36, 4);
+      ctx.beginPath();
+      ctx.arc(0, -56, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawRoadsideTree(x, y, s, isTajibo) {
+      if (s < 0.08) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(s, s);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-4, -95, 8, 95);
+      if (isTajibo) {
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath();
+        ctx.arc(0, -98, 26, 0, Math.PI * 2);
+        ctx.arc(-16, -86, 18, 0, Math.PI * 2);
+        ctx.arc(16, -86, 18, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#15803d';
+        for (let a = 0; a < 5; a++) {
+          ctx.save();
+          ctx.translate(0, -95);
+          ctx.rotate(-0.9 + a * 0.45);
+          ctx.beginPath();
+          ctx.ellipse(18, 0, 22, 6, 0.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawRingArch(cx, y, roadHalf, s, label) {
+      if (s < 0.08) return;
+      ctx.save();
+      ctx.translate(cx, y);
+      const w = roadHalf * 2.15;
+      const h = 115 * s;
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(-w / 2, -h, 8 * s, h);
+      ctx.fillRect(w / 2 - 8 * s, -h, 8 * s, h);
+
+      ctx.fillStyle = '#007f3f';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(1, 2 * s);
+      ctx.beginPath();
+      ctx.roundRect(-w / 2, -h, w, 24 * s, 4 * s);
+      ctx.fill();
+      ctx.stroke();
+
+      if (s > 0.24) {
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `700 ${Math.round(11.5 * s)}px Fredoka, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, 0, -h + 12 * s);
+      }
+      ctx.restore();
+    }
+
+    function drawCoinOrBag(x, y, s, isBag) {
+      if (s < 0.07) return;
+      const bob = Math.sin(performance.now() / 160) * 6 * s;
+      ctx.save();
+      ctx.translate(x, y - 22 * s + bob);
+      ctx.scale(s, s);
+      if (isBag) {
+        ctx.fillStyle = '#fa0050';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-16, -18, 32, 32, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 10px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Bs15', 0, 0);
+      } else {
+        ctx.fillStyle = '#ffd166';
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#78350f';
+        ctx.font = '700 11px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Bs', 0, 1);
+      }
+      ctx.restore();
+    }
+
+    function drawObstacle(x, y, s, ob) {
+      if (s < 0.07) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(s, s);
+
+      if (ob.type === 'micro') {
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 42, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = ob.color;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(-38, -88, 76, 84, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-36, -42, 72, 14);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(-31, -78, 62, 30, 6);
+        ctx.fill();
+
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-22, -85, 44, 9);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 7px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('LÍNEA BANZER', 0, -78.5);
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(-26, -16, 6, 0, Math.PI * 2);
+        ctx.arc(26, -16, 6, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (ob.type === 'moto') {
+        ctx.fillStyle = '#111827';
+        ctx.fillRect(-7, -26, 14, 26);
+        ctx.fillStyle = '#3b82f6';
+        ctx.beginPath();
+        ctx.roundRect(-14, -52, 28, 28, 8);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(0, -62, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-6, -32, 12, 5);
+      } else if (ob.type === 'bache') {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(0, -4, 34, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(22, -6);
+        ctx.lineTo(28, -28);
+        ctx.lineTo(34, -6);
+        ctx.closePath();
+        ctx.fill();
+      } else if (ob.type === 'valla') {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(-38, -76, 6, 76);
+        ctx.fillRect(32, -76, 6, 76);
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-40, -76, 80, 26, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 10px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('OBRAS ▼', 0, -60);
+      } else if (ob.type === 'vagabundo') {
+        ctx.fillStyle = '#d4a373';
+        ctx.beginPath();
+        ctx.roundRect(-30, -10, 60, 10, 3);
+        ctx.fill();
+
+        ctx.fillStyle = '#6b7280';
+        ctx.beginPath();
+        ctx.roundRect(-18, -34, 36, 25, 8);
+        ctx.fill();
+
+        ctx.fillStyle = '#e6b89c';
+        ctx.beginPath();
+        ctx.arc(0, -42, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-14, -49, 28, 4);
+        ctx.fillRect(-8, -56, 16, 8);
+
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(-20, -24, 40, 14);
+        ctx.fillStyle = '#451a03';
+        ctx.font = '700 8px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('AYUDA 🙏', 0, -14);
+      }
+
+      ctx.restore();
+    }
+
+    function drawPlayerRider(x, y, jumpY, isDucking) {
+      if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 14) % 2 === 0) return;
+
+      const shadowScale = Math.max(0.45, 1 - jumpY * 0.14);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + jumpY * 22 + 4, 28 * shadowScale, 10 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(x, y);
+      if (isDucking) ctx.scale(1.12, 0.65);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(-8, -22, 16, 24, 5);
+      ctx.fill();
+
+      ctx.fillStyle = '#fa0050';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-18, -42, 36, 24, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fa0050';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(-21, -74, 42, 36, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'italic 900 8.5px Montserrat, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('PedidosYa', 0, -56);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, -82, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fa0050';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // Controles táctiles (Swipe) y teclado
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let swipeHandled = false;
+
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+      swipeHandled = false;
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (swipeHandled) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - touchStartX;
+      const dy = t.clientY - touchStartY;
+
+      if (Math.hypot(dx, dy) > 24) {
+        swipeHandled = true;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          if (dx < 0) moveLeft();
+          else moveRight();
+        } else {
+          if (dy < 0) jump();
+          else duck();
+        }
+      }
+    }, { passive: false });
+
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'arrowleft' || k === 'a') moveLeft();
+      else if (k === 'arrowright' || k === 'd') moveRight();
+      else if (k === 'arrowup' || k === 'w' || k === ' ') jump();
+      else if (k === 'arrowdown' || k === 's') duck();
+    });
+
+    document.getElementById('startBtn').addEventListener('click', startNewRun);
+    document.getElementById('restartBtn').addEventListener('click', startNewRun);
+    document.getElementById('playAgainBtn').addEventListener('click', startNewRun);
+
+    document.getElementById('soundBtn').addEventListener('click', (e) => {
+      soundEnabled = !soundEnabled;
+      e.currentTarget.textContent = soundEnabled ? '🔊' : '🔇';
+    });
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
+      lastTime = now;
+
+      update(dt);
+      render(dt);
+
+      requestAnimationFrame(loop);
+    }
+
+    lastTime = performance.now();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
